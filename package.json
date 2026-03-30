@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "echo > Starting server... && node src/server.js",
+    "db:seed": "node src/db/seed.js"
   },
   "repository": {
     "type": "git",
@@ -21,6 +23,7 @@
   "dependencies": {
     "@grpc/grpc-js": "^1.14.3",
     "@grpc/proto-loader": "^0.8.0",
-    "dotenv": "^17.3.1"
+    "dotenv": "^17.3.1",
+    "sqlite3": "^6.0.1"
   }
 }
