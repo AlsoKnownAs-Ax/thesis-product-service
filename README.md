@@ -6,5 +6,6 @@ You need to have `Node.js` installed on your machine.
 
 ### How to start
 1. Run `npm i` to install all deps.
-2. Run `node src/server.js`
-3. Done, as simple as that.
+2. Run `npm db:seed` to seed your local database
+3. Run `npm start` to start the microservice
+4. Done, as simple as that.
