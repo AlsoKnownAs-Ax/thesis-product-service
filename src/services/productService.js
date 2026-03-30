@@ -1,66 +1,79 @@
-// We are mocking the DB for now
-// TODO: Use SQLite for local DB
-const products = [
-  {
-    id: "1",
-    name: "Laptop",
-    description: "A powerful laptop",
-    price: 1200,
-    stock: 10,
-    currency: "USD",
-  },
-  {
-    id: "2",
-    name: "Phone",
-    description: "A smartphone",
-    price: 800,
-    stock: 20,
-    currency: "USD",
-  },
-];
+const { grpc } = require("../utils/grpcLoader");
+const productRepository = require("../repo/productRepo");
 
-function GetProductById(call, callback){
+// I could have used a validation library like zod, but for simplicty I will do this
+function mapRowToProduct(row) {
+  return {
+    id: String(row.id),
+    name: row.name,
+    description: row.description || "",
+    price: row.price,
+    stock: row.stock,
+    currency: row.currency || "USD",
+  };
+}
+async function GetProductById(call, callback) {
+  try {
     const { product_id } = call.request;
+    const row = await productRepository.getById(product_id);
 
-    const product = products.find((product) => product.id === product_id)
-
-    if(!product){
-        return callback({
-            code: 404, //TODO: Search if utilizing HTTP codes is the right approach
-            message: "Product not found"
-        })
-
-        callback(null, {product});
+    if (!row) {
+      return callback({
+        code: grpc.status.NOT_FOUND,
+        message: "Product not found",
+      });
     }
+
+    callback(null, { product: mapRowToProduct(row) });
+  } catch (err) {
+    callback({
+      code: grpc.status.INTERNAL,
+      message: "Failed to get product",
+    });
+  }
 }
 
-function ListProducts(call, callback){
-    callback(null, { products })
+async function ListProducts(call, callback) {
+  try {
+    const rows = await productRepository.listAll();
+    callback(null, { products: rows.map(mapRowToProduct) });
+  } catch (err) {
+    callback({
+      code: grpc.status.INTERNAL,
+      message: "Failed to list products",
+    });
+  }
 }
 
-function CheckAvailability(call, callback){
+async function CheckAvailability(call, callback) {
+  try {
     const { product_id, requested_quantity } = call.request;
+    const row = await productRepository.getById(product_id);
 
-    const product = products.find((product) => product.id === product_id);
-
-    if(!product){
-        return callback({
-            code: 404,
-            message: "Product not found",
-        })
+    if (!row) {
+      return callback({
+        code: grpc.status.NOT_FOUND,
+        message: "Product not found",
+      });
     }
 
-    const is_available = product.stock >= requested_quantity
+    const is_available = row.stock >= requested_quantity;
 
     callback(null, {
-        product_id,
-        is_available,
-        available_quantity: product.stock
-    })
+      product_id: String(row.id),
+      is_available,
+      available_quantity: row.stock,
+    });
+  } catch (err) {
+    callback({
+      code: grpc.status.INTERNAL,
+      message: "Failed to check availability",
+    });
+  }
 }
 
 module.exports = {
-    GetProductById,
-    ListProducts,
-    CheckAvailability
-}
+  GetProductById,
+  ListProducts,
+  CheckAvailability,
+};
