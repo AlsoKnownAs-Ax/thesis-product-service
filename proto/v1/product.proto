@@ -22,7 +22,7 @@ message GetProductByIdRequest {
 }
 
 message GetProductByIdResponse {
-    string product = 1;
+    Product product = 1;
 }
 
 message ListProductsRequest {
