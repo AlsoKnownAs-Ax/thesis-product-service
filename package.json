@@ -1,11 +1,10 @@
 {
   "name": "thesis-product-service",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "This represents the product service for my thesis project",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "echo > \"Starting server...\" && node src/server.js",
+    "start": "echo Starting server... && node src/server.js",
     "db:seed": "node src/db/seed.js"
   },
   "repository": {
