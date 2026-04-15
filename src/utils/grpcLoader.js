@@ -12,7 +12,7 @@ const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
     oneofs: true
 })
 
-const productProto = grpc.loadPackageDefinition(packageDefinition).product.v1;
+const productProto = grpc.loadPackageDefinition(packageDefinition).thesis.product.v1;
 
 module.exports = {
     grpc,

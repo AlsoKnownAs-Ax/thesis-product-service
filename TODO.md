@@ -1,0 +1,1 @@
+1. Make service fetch its contract from the shared repo
