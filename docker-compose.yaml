@@ -1,0 +1,34 @@
+services:
+  seed:
+    build: .
+    command: npm run db:seed
+    environment:
+      DB_PATH: /data/products.db
+    volumes:
+      - products-db:/data
+    restart: "no"
+
+  product-service:
+    build: .
+    command: npm start
+    environment:
+      DB_PATH: /data/products.db
+    ports:
+      - "50051:50051"
+    volumes:
+      - products-db:/data
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    networks:
+      thesis-net:
+        aliases:
+          - product-service
+
+volumes:
+  products-db:
+
+networks:
+  thesis-net:
+    external: true
+    name: thesis-net

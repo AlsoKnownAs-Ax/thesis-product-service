@@ -1,7 +1,22 @@
 const sqlite3 = require("sqlite3").verbose();
 const path = require("path");
 
-const db = new sqlite3.Database(path.join(__dirname, "../../products.db"));
+const dbPath = process.env.DB_PATH || path.join(__dirname, "../../products.db");
+const db = new sqlite3.Database(dbPath);
+
+function closeDatabase(exitCode = 0) {
+  db.close((closeErr) => {
+    if (closeErr) {
+      console.error("Failed to close database:", closeErr.message);
+      process.exitCode = 1;
+      return;
+    }
+
+    if (exitCode !== 0) {
+      process.exitCode = exitCode;
+    }
+  });
+}
 
 db.serialize(() => {
   db.run(
@@ -16,9 +31,31 @@ db.serialize(() => {
             currency TEXT NOT NULL DEFAULT 'USD'
         )
     `,
+    (err) => {
+      if (err) {
+        console.error("Failed to create products table:", err.message);
+        closeDatabase(1);
+      }
+    },
   );
 
-  db.run("DELETE FROM products");
+  db.run("DELETE FROM products", (err) => {
+    if (err) {
+      console.error("Failed to clear products table:", err.message);
+      closeDatabase(1);
+    }
+  });
+
+  db.run(
+    "DELETE FROM sqlite_sequence WHERE name = ?",
+    ["products"],
+    (err) => {
+      if (err) {
+        console.error("Failed to reset products sequence:", err.message);
+        closeDatabase(1);
+      }
+    },
+  );
 
   const stmt = db.prepare(
     "INSERT INTO products (name, description, price, stock, currency)  VALUES (?, ?, ?, ?, ?)",
@@ -29,7 +66,19 @@ db.serialize(() => {
 
   stmt.finalize();
 
-  console.log("Database seed succesfully.")
-});
+  db.all(
+    "SELECT id, name, price, stock, currency FROM products ORDER BY id",
+    [],
+    (err, rows) => {
+      if (err) {
+        console.error("Seed verification query failed:", err.message);
+        closeDatabase(1);
+        return;
+      }
 
-db.close();
+      console.log(`Database seeded successfully with ${rows.length} products.`);
+      console.log(rows);
+      closeDatabase(0);
+    },
+  );
+});
