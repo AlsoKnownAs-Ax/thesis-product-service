@@ -1,7 +1,9 @@
 const sqlite3 = require("sqlite3").verbose();
 const path = require("path");
+const fs = require("fs");
 
 const dbPath = process.env.DB_PATH || path.join(__dirname, "../../products.db");
+const csvPath = path.join(__dirname, "../../db-seeder.csv");
 const db = new sqlite3.Database(dbPath);
 
 function closeDatabase(exitCode = 0) {
@@ -61,24 +63,45 @@ db.serialize(() => {
     "INSERT INTO products (name, description, price, stock, currency)  VALUES (?, ?, ?, ?, ?)",
   );
 
-  stmt.run("Laptop", "A powerful laptop", 1200, 10, "EUR");
-  stmt.run("Phone", "A smartphone", 800, 20, "EUR");
+  // Read and parse CSV file
+  fs.readFile(csvPath, "utf8", (readErr, data) => {
+    if (readErr) {
+      console.error("Failed to read CSV file:", readErr.message);
+      closeDatabase(1);
+      return;
+    }
 
-  stmt.finalize();
+    const lines = data.trim().split("\n");
+    const headers = lines[0].split(",");
 
-  db.all(
-    "SELECT id, name, price, stock, currency FROM products ORDER BY id",
-    [],
-    (err, rows) => {
-      if (err) {
-        console.error("Seed verification query failed:", err.message);
-        closeDatabase(1);
-        return;
-      }
+    // Skip header row and insert data rows
+    for (let i = 1; i < lines.length; i++) {
+      const values = lines[i].split(",");
+      const name = values[1].trim();
+      const description = values[2].trim();
+      const price = parseFloat(values[3]);
+      const stock = parseInt(values[4]);
+      const currency = values[5].trim();
 
-      console.log(`Database seeded successfully with ${rows.length} products.`);
-      console.log(rows);
-      closeDatabase(0);
-    },
-  );
-});
+      stmt.run(name, description, price, stock, currency);
+    }
+
+    stmt.finalize();
+
+    db.all(
+      "SELECT id, name, price, stock, currency FROM products ORDER BY id",
+      [],
+      (err, rows) => {
+        if (err) {
+          console.error("Seed verification query failed:", err.message);
+          closeDatabase(1);
+          return;
+        }
+
+        console.log(`Database seeded successfully with ${rows.length} products.`);
+        console.log(rows);
+        closeDatabase(0);
+      },
+    );
+  });
+})
