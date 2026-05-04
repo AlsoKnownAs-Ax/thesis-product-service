@@ -7,3 +7,14 @@ README.md
 TODO.md
 products.db
 *.log
+docker-compose.yaml
+.vscode
+.idea
+coverage
+tmp
+*.tmp
+*.swp
+*.swo
+.env
+.env.*
+db-seeder.csv
